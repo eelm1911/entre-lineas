@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Entre Líneas — Juego de mesa</title>
+<style>
+:root{--bg:#101522;--panel:#1b2435;--panel2:#242f43;--ink:#f5f7fb;--muted:#aab5c8;--mint:#6ee7c2;--pink:#ff7ca8;--gold:#ffd166;--line:#3a465c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:ui-rounded,"Avenir Next",system-ui,-apple-system,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
+#app{height:100dvh;min-height:100%;display:flex;flex-direction:column;padding:clamp(12px,2vw,26px);gap:12px;max-width:1200px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+.brand{font-weight:950;letter-spacing:.08em;font-size:clamp(17px,2.5vw,25px)}.brand span{color:var(--mint)}
+.pill{background:var(--panel2);padding:7px 12px;border-radius:999px;color:var(--muted);font-size:12px;font-weight:750}
+main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.screen{width:100%;max-height:100%;overflow:auto;display:none;animation:pop .25s ease}.screen.active{display:block}
+@keyframes pop{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(145deg,var(--panel),#182132);border:1px solid var(--line);border-radius:26px;padding:clamp(18px,3vw,34px);box-shadow:0 18px 55px #0004}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.02;margin:8px 0 12px;letter-spacing:-.04em}
+h2{font-size:clamp(23px,3.2vw,34px);margin:4px 0 12px;letter-spacing:-.03em}
+p{color:var(--muted);line-height:1.5;margin:8px 0 18px}
+.eyebrow{color:var(--mint);font-size:11px;letter-spacing:.17em;font-weight:900;text-transform:uppercase}
+button.primary{background:var(--mint);color:#10201d;font-weight:950;border-radius:15px;padding:15px 22px;min-height:52px}
+button.secondary{background:var(--panel2);border:1px solid var(--line);font-weight:800;border-radius:14px;padding:12px 16px;min-height:46px}
+button.ghost{background:transparent;color:var(--muted);padding:10px}
+button:active{transform:scale(.98)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.actions>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.team{border-radius:20px;padding:18px;background:var(--panel2);border:1px solid var(--line)}
+.team.a{border-top:4px solid var(--mint)}.team.b{border-top:4px solid var(--pink)}
+.team input{width:100%;background:#111827;border:1px solid var(--line);border-radius:10px;padding:11px;color:white;margin-top:8px}
+.score{font-size:clamp(28px,5vw,44px);font-weight:950}
+.bigcenter{text-align:center;max-width:850px;margin:auto}
+.target{font-size:clamp(24px,4vw,40px);font-weight:950;color:var(--gold);margin:15px 0}
+.axis{display:flex;justify-content:space-between;gap:14px;font-size:clamp(13px,2vw,18px);font-weight:850;margin:12px 0;color:#dce5f2}
+.axis span:last-child{text-align:right}
+.spectrum{height:24px;border-radius:99px;background:linear-gradient(90deg,#ef7272,#f3b75f,#b9d879,#5ed9b4);position:relative;margin:22px 4px 10px;box-shadow:0 5px 20px #0004}
+.spectrum:before,.spectrum:after{content:"";position:absolute;top:-5px;height:34px;width:2px;background:#fff8}
+.spectrum:before{left:0}.spectrum:after{right:0}
+.marker{position:absolute;top:-12px;left:50%;width:5px;height:48px;border-radius:5px;background:white;box-shadow:0 0 0 3px #101522,0 0 18px #fff;transform:translateX(-50%);pointer-events:none}
+.dialwrap{margin:22px auto 6px;max-width:650px}
+input[type=range]{width:100%;accent-color:var(--mint);height:34px;touch-action:pan-x}
+.ticklabels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.secret{background:#2c2632;border:1px dashed #8d7186;border-radius:18px;padding:20px;text-align:center}
+.secret .target{font-size:clamp(32px,6vw,64px)}
+.notice{background:#172d2a;border:1px solid #32665b;color:#b9f6e4;border-radius:14px;padding:12px 15px;font-size:14px}
+.result{font-size:clamp(34px,7vw,68px);font-weight:1000;color:var(--gold);margin:4px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#7f8ba0;font-size:11px;flex-shrink:0}
+.small{font-size:12px;color:var(--muted)}
+@media(max-height:520px){#app{padding:8px 16px;gap:6px}.card{padding:15px 22px}h1{font-size:32px}.screen{max-height:100%}.spectrum{margin:13px 4px 7px}.dialwrap{margin:10px auto 0}p{margin:5px 0 10px}.actions{margin-top:10px}}
+@media(max-width:650px){.grid2{grid-template-columns:1fr}.team{padding:12px}.team input{padding:8px}.card{border-radius:20px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">ENTRE<span>LÍNEAS</span></div><div class="pill" id="roundPill">JUEGO DE EQUIPOS</div></header>
+<main>
+<section class="screen active" id="home">
+ <div class="card bigcenter">
+  <div class="eyebrow">Un juego de intuición y conversación</div>
+  <h1>¿Qué tan cerca<br>estás de mi idea?</h1>
+  <p>Una persona da una pista para ubicar una idea en una escala. Su equipo intenta leerle la mente y acercarse al punto secreto.</p>
+  <div class="grid2" style="text-align:left;margin-top:22px">
+   <div class="team a"><div class="eyebrow">Equipo 1</div><div class="score">0 pts</div><div class="small">Menta</div></div>
+   <div class="team b"><div class="eyebrow" style="color:var(--pink)">Equipo 2</div><div class="score">0 pts</div><div class="small">Rosa</div></div>
+  </div>
+  <div class="actions"><button class="primary" onclick="show('setup')">EMPEZAR PARTIDA →</button></div>
+  <div class="small" style="margin-top:12px">2 equipos · 3 o más jugadores · 5 rondas sugeridas</div>
+ </div>
+</section>
+<section class="screen" id="setup">
+ <div class="card">
+  <div class="eyebrow">Antes de jugar</div><h2>Armen los equipos</h2>
+  <p>Escriban sus nombres. En cada ronda, una persona distinta será quien dé la pista.</p>
+  <div class="grid2">
+   <div class="team a"><div class="eyebrow">Equipo 1</div><input id="nameA" value="Los Menta" maxlength="18" aria-label="Nombre equipo uno"></div>
+   <div class="team b"><div class="eyebrow" style="color:var(--pink)">Equipo 2</div><input id="nameB" value="Los Rosas" maxlength="18" aria-label="Nombre equipo dos"></div>
+  </div>
+  <div style="margin-top:18px"><label class="small">Cantidad de rondas</label><input id="rounds" type="range" min="3" max="10" value="5"><div class="small"><span id="roundCount">5</span> rondas</div></div>
+  <div class="actions"><button class="secondary" onclick="show('home')">Atrás</button><button class="primary" onclick="startGame()">¡A jugar!</button></div>
+ </div>
+</section>
+<section class="screen" id="pass">
+ <div class="card bigcenter">
+  <div class="eyebrow" id="turnEyebrow">RONDA 1</div><h1 id="passTitle">Pasa el iPad</h1>
+  <p id="passText">Solo la persona que dará la pista debe mirar la pantalla.</p>
+  <div class="notice">🙈 Los demás jugadores: ¡no miren la pantalla!</div>
+  <div class="actions"><button class="primary" onclick="revealSecret()">YA ESTOY LISTO/A</button></div>
+ </div>
+</section>
+<section class="screen" id="clue">
+ <div class="card bigcenter">
+  <div class="eyebrow">SOLO QUIEN DA LA PISTA</div><h2>Memoriza el objetivo secreto</h2>
+  <div class="secret"><div class="small">TU PUNTO ESTÁ EN</div><div class="target" id="targetValue">72%</div><div class="small">No muestres esta pantalla.</div></div>
+  <div class="axis"><span id="leftClue">Frío</span><span id="rightClue">Caliente</span></div>
+  <p id="clueInstruction">Piensa en una pista corta que ayude a tu equipo a encontrar ese punto.</p>
+  <div class="actions"><button class="primary" onclick="hideSecret()">OCULTAR Y PASAR EL IPAD</button></div>
+ </div>
+</section>
+<section class="screen" id="guess">
+ <div class="card">
+  <div class="eyebrow" id="guessTeam">EQUIPO 1</div><h2>Conversen y coloquen el dial</h2>
+  <p>La persona que dio la pista debe leerla en voz alta. El equipo debate y mueve el dial al lugar que cree correcto.</p>
+  <div class="axis"><span id="leftGuess">Frío</span><span id="rightGuess">Caliente</span></div>
+  <div class="spectrum"><div class="marker" id="guessMarker"></div></div>
+  <div class="dialwrap"><input id="dial" type="range" min="0" max="100" value="50" oninput="moveDial(this.value)"><div class="ticklabels"><span>0</span><span>50</span><span>100</span></div></div>
+  <div style="text-align:center;margin-top:8px"><span class="pill">Posición: <b id="dialValue">50</b>%</span></div>
+  <div class="actions"><button class="primary" onclick="lockGuess()">FIJAR POSICIÓN</button></div>
+ </div>
+</section>
+<section class="screen" id="reveal">
+ <div class="card bigcenter">
+  <div class="eyebrow">¡MOMENTO DE LA VERDAD!</div><h2>El objetivo estaba en…</h2>
+  <div class="result" id="actualValue">72%</div>
+  <div class="axis"><span id="leftReveal">Frío</span><span id="rightReveal">Caliente</span></div>
+  <div class="spectrum"><div class="marker" id="actualMarker"></div><div class="marker" id="guessRevealMarker" style="background:var(--pink);height:35px;top:-6px"></div></div>
+  <p id="scoreText">¡Buen intento!</p>
+  <div class="notice" id="pointsNotice">Puntos de esta ronda: 2</div>
+  <div class="actions"><button class="primary" onclick="nextRound()">CONTINUAR →</button></div>
+ </div>
+</section>
+<section class="screen" id="end">
+ <div class="card bigcenter">
+  <div class="eyebrow">PARTIDA TERMINADA</div><h1 id="winnerTitle">¡Tenemos ganador!</h1>
+  <div class="grid2" style="text-align:left;margin-top:20px">
+   <div class="team a"><div class="eyebrow" id="endNameA">Equipo 1</div><div class="score" id="endScoreA">0</div><div class="small">puntos</div></div>
+   <div class="team b"><div class="eyebrow" id="endNameB" style="color:var(--pink)">Equipo 2</div><div class="score" id="endScoreB">0</div><div class="small">puntos</div></div>
+  </div>
+  <p id="endMessage">¡Gracias por jugar!</p>
+  <div class="actions"><button class="secondary" onclick="show('home')">MENÚ</button><button class="primary" onclick="startGame()">JUGAR OTRA VEZ</button></div>
+ </div>
+</section>
+</main>
+<footer><span>ENTRELÍNEAS · Hecho para jugar en grupo</span><button class="ghost" onclick="showRules()">¿Cómo se juega?</button></footer>
+</div>
+<script>
+const axes=[
+ ["Frío","Caliente"],["Aburrido","Emocionante"],["Fácil","Difícil"],["Malo","Bueno"],
+ ["Sobrevalorado","Infravalorado"],["Poco útil","Imprescindible"],["Barato","Carísimo"],
+ ["Poco conocido","Famosísimo"],["Inofensivo","Peligroso"],["Tranquilo","Caótico"],
+ ["Antiguo","Futurista"],["Simple","Complicado"],["Desagradable","Delicioso"],
+ ["Dejaría pasar","No me lo perdería"],["Poco probable","Muy probable"],["Peor regalo","Mejor regalo"],
+ ["Nada elegante","Muy elegante"],["Poco divertido","Muy divertido"],["Lento","Rapidísimo"],["Pequeño","Gigante"]
+];
+let game={a:"Los Menta",b:"Los Rosas",scores:[0,0],round:1,total:5,team:0,target:50,guess:50,axis:axes[0],used:[]};
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
+$('rounds').addEventListener('input',e=>$('roundCount').textContent=e.target.value);
+function startGame(){
+ game.a=$('nameA').value.trim()||'Equipo 1';game.b=$('nameB').value.trim()||'Equipo 2';
+ game.total=+$('rounds').value;game.scores=[0,0];game.round=1;game.team=0;game.used=[];
+ beginRound();
+}
+function beginRound(){
+ game.axis=axes[Math.floor(Math.random()*axes.length)];
+ if(game.used.includes(game.axis[0]))game.axis=axes.find(x=>!game.used.includes(x[0]))||axes[Math.floor(Math.random()*axes.length)];
+ game.used.push(game.axis[0]);if(game.used.length>=axes.length)game.used=[];
+ game.target=Math.floor(Math.random()*81)+10;game.guess=50;
+ $('roundPill').textContent=`RONDA ${game.round} / ${game.total}`;
+ $('turnEyebrow').textContent=`RONDA ${game.round} · ${game.team===0?game.a:game.b}`;
+ $('passTitle').textContent=`Pasa el iPad a ${game.team===0?game.a:game.b}`;
+ $('passText').textContent=`La persona que dará la pista de ${game.team===0?game.a:game.b} debe tomar el dispositivo.`;
+ show('pass');
+}
+function revealSecret(){
+ $('targetValue').textContent=game.target+'%';$('leftClue').textContent=game.axis[0];$('rightClue').textContent=game.axis[1];show('clue');
+}
+function hideSecret(){
+ $('guessTeam').textContent=`TURNO DE ${game.team===0?game.a:game.b}`;
+ $('leftGuess').textContent=game.axis[0];$('rightGuess').textContent=game.axis[1];
+ $('dial').value=50;moveDial(50);show('guess');
+}
+function moveDial(v){game.guess=+v;$('dialValue').textContent=v;$('guessMarker').style.left=v+'%';}
+function lockGuess(){
+ $('actualValue').textContent=game.target+'%';
+ $('leftReveal').textContent=game.axis[0];$('rightReveal').textContent=game.axis[1];
+ $('actualMarker').style.left=game.target+'%';$('guessRevealMarker').style.left=game.guess+'%';
+ const diff=Math.abs(game.target-game.guess);let pts=diff<=3?4:diff<=7?3:diff<=13?2:diff<=20?1:0;
+ game.scores[game.team]+=pts;
+ $('scoreText').textContent=diff===0?'¡Exacto! ¡Le leyeron la mente!':`Quedaron a ${diff} puntos de distancia.`;
+ $('pointsNotice').textContent=`${pts} ${pts===1?'punto':'puntos'} para ${game.team===0?game.a:game.b}. Marcador: ${game.scores[0]} – ${game.scores[1]}.`;
+ show('reveal');
+}
+function nextRound(){
+ if(game.round>=game.total){endGame();return;}
+ game.round++;game.team=1-game.team;beginRound();
+}
+function endGame(){
+ $('endNameA').textContent=game.a;$('endNameB').textContent=game.b;
+ $('endScoreA').textContent=game.scores[0];$('endScoreB').textContent=game.scores[1];
+ $('winnerTitle').textContent=game.scores[0]===game.scores[1]?'¡Empate!':game.scores[0]>game.scores[1]?`¡Gana ${game.a}!`:`¡Gana ${game.b}!`;
+ $('endMessage').textContent=game.scores[0]===game.scores[1]?'Quedaron igualados. ¡Una revancha lo decide!':'¡Buena partida! Cambien de equipo y vuelvan a jugar.';
+ $('roundPill').textContent='PARTIDA FINALIZADA';show('end');
+}
+function showRules(){alert('CÓMO JUGAR\\n\\n1. Formen dos equipos y alternen los turnos.\\n2. Quien da la pista mira en secreto el porcentaje objetivo y los dos extremos de la escala.\\n3. Da una pista que ayude a su equipo a ubicar el objetivo. No puede decir los extremos ni el porcentaje.\\n4. El equipo conversa y mueve el dial.\\n5. Fijen la posición para revelar el objetivo y sumar puntos.\\n\\nPUNTOS: distancia de 0–3 = 4 pts; 4–7 = 3; 8–13 = 2; 14–20 = 1; más de 20 = 0.\\n\\nPasen el iPad después de ocultar la pantalla. ¡No espíen!');}
+</script>
+</body>
+</html>
